@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Two-factor sign-in | AssetTrack 360{% endblock %}
+{% block head_extra %}
+<style>
+.tf-page{min-height:calc(100vh - 90px);display:grid;place-items:center;padding:36px 18px}
+.tf-card{width:min(100%,460px);background:linear-gradient(155deg,#102d43,#091f30);border:1px solid #2d617d;border-radius:20px;padding:30px;color:#eaf6fb}
+.tf-card h1{margin:0 0 8px;font-size:26px;color:#f6fbff}
+.tf-card p{color:#b7cfdb;font-size:14px;line-height:1.5}
+.tf-card input[type=text]{display:block;width:100%;height:52px;margin:14px 0 6px;padding:0 14px;border-radius:10px;border:1px solid #42728c;background:#061a29;color:#fff;font-size:24px;letter-spacing:6px;text-align:center}
+.tf-card label.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0;color:#c7dbe5}
+.tf-card button{width:100%;min-height:46px;margin-top:10px;border:0;border-radius:10px;background:#00d6ee;color:#031923;font-weight:800;cursor:pointer}
+.tf-card a{color:#5ce5f3;font-size:13px}
+</style>
+{% endblock %}
+{% block body %}
+<div class="tf-page"><div class="tf-card">
+<h1>Two-factor sign-in</h1>
+{% if backup %}
+<p>Enter one of your backup codes. Each code works once.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="mode" value="backup">
+<input type="text" name="code" placeholder="XXXXX-XXXXX" autocomplete="off" autofocus required style="font-size:20px;letter-spacing:2px">
+<label class="chk"><input type="checkbox" name="remember" value="yes"> Remember this device for 30 days</label>
+<button>Sign in</button></form>
+<p><a href="{{url_for('account_security.login_2fa')}}">Use the authenticator app instead</a></p>
+{% else %}
+<p>Enter the 6-digit code from your authenticator app.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+<input type="text" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000000" autofocus required>
+<label class="chk"><input type="checkbox" name="remember" value="yes"> Remember this device for 30 days</label>
+<button>Verify and sign in</button></form>
+<p><a href="{{url_for('account_security.login_2fa', mode='backup')}}">Lost your phone? Use a backup code</a></p>
+{% endif %}
+<p><a href="{{url_for('main.login')}}">Cancel</a></p>
+</div></div>
+{% endblock %}

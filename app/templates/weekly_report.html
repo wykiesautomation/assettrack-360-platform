@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Weekly Fleet Report | AssetTrack 360{% endblock %}
+{% block body %}
+<div class="head"><div><h2>Weekly Fleet Report</h2><p>Preview of the last 7 days. The same report is e-mailed on Mondays when e-mail notifications are switched on.</p></div></div>
+<section class="panel" style="max-width:860px"><pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px">{{text}}</pre>
+{% if can_manage %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Send this report to the account contact now</button></form>{% endif %}
+</section>
+{% endblock %}
