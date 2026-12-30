@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Fleet Overview | AssetTrack 360{% endblock %}
+{% block head_extra %}
+{% if home_tracker %}<link rel="stylesheet" href="{{ url_for('static',filename='vendor/leaflet/leaflet.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='modern_fleet_live.css',v=2) }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static',filename='fleet_home.css',v=1) }}">
+{% endblock %}
+{% block body %}
+<div class="fleet-home">
+  <header class="fh-head"><div><h1>Fleet Overview</h1><p>See what needs attention and where your trackers last reported.</p></div><a class="fh-primary" href="{{url_for('main.onboarding')}}">+ Add Asset or Vehicle</a></header>
+  <div class="fh-kpis" aria-label="Workspace totals">
+    {% for title,key,icon,detail,endpoint in [('Monitored Assets','assets','box','Registered assets','main.assets_register'),('Online','online','devices','Reporting devices','main.devices'),('Offline','offline','signals','No recent device contact','main.devices'),('Active Alarms','alarms','bell','Open or acknowledged','main.alarm_centre')] %}
+    <a class="fh-kpi fh-{{key}}" href="{{url_for(endpoint)}}"><span class="fh-kpi-icon"><svg class="at-nav-icon" aria-hidden="true"><use href="{{url_for('static',filename='workspace_icons.svg')}}#{{icon}}"></use></svg></span><span><strong>{{title}}</strong><b>{{home_counts[key]}}</b><small>{{detail}}</small></span></a>
+    {% endfor %}
+  </div>
+  {% if home_counts.pending %}<p class="fh-subtle">{{home_counts.pending}} {{ 'device has' if home_counts.pending==1 else 'devices have' }} delayed, stale or unconfirmed contact and are not included in the Online or Offline counts.</p>{% endif %}
+  {% if home_tracker %}
+    {% include '_fleet_workspace.html' %}
+  {% else %}
+    <section class="fh-panel fh-empty" aria-labelledby="fhEmptyHeading"><h2 id="fhEmptyHeading">No GPS tracker to show</h2><p>Assign a GPS-capable tracker to see its position and trip history here.</p><a class="fh-primary" href="{{url_for('main.onboarding')}}">Add Asset or Vehicle</a></section>
+  {% endif %}
+  {% if network_trackers %}<p class="fh-subtle">Network estimates are separate from GPS. <a href="{{url_for('main.fleet_tracking')}}">Open Fleet Tracking</a> to select a network-location tracker.</p>{% endif %}
+  <section class="fh-panel fh-alarms" aria-labelledby="fhAlarmHeading"><div class="fh-panel-head"><h2 id="fhAlarmHeading">Active Alarms</h2><a href="{{url_for('main.alarm_centre')}}">Open Alarm Centre</a></div>
+    {% if home_alerts %}<ul>{% for alarm in home_alerts %}<li><strong>{{alarm.message}}</strong><span>{{alarm.severity|title}} · {{alarm.state|title}}</span></li>{% endfor %}</ul>{% else %}<p>No open or acknowledged alarms.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if home_tracker %}<script defer src="{{url_for('static',filename='vendor/leaflet/leaflet.js')}}"></script><script defer src="{{url_for('static',filename='fleet_live.js',v=3)}}"></script>{% endif %}
+{% endblock %}
