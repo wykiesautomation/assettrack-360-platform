@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Security | AssetTrack 360{% endblock %}
+{% block body %}
+<div class="head"><div><h2>Security</h2><p>Two-factor sign-in and push notifications for {{current_user.email}}.</p></div></div>
+
+{% if new_codes %}
+<section class="panel" style="max-width:760px;border:2px solid #e4a72d">
+<h3>Your backup codes</h3>
+<p><b>Save these now.</b> They are shown only once. Each code works one time if you lose your phone.</p>
+<pre style="font-size:18px;line-height:1.7;background:#061a29;color:#fff;padding:14px;border-radius:10px">{% for c in new_codes %}{{c}}
+{% endfor %}</pre>
+<p class="muted">Store them in a password manager or print them. Do not keep them on the same phone as the authenticator app.</p>
+</section>
+{% endif %}
+
+<section class="panel" style="max-width:760px;margin-top:14px">
+<h3>Two-factor sign-in</h3>
+{% if enabled %}
+<p><b>On.</b> You enter a 6-digit code after your password. Backup codes left: <b>{{codes_left}}</b>.</p>
+<details><summary>Get new backup codes</summary>
+<form method="post" action="{{url_for('account_security.new_codes')}}"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+<label>Current code <input name="code" inputmode="numeric" required autocomplete="off"></label>
+<button class="btn">Replace my backup codes</button></form></details>
+<form method="post" action="{{url_for('account_security.forget_devices')}}" style="margin-top:10px"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Forget all trusted devices</button></form>
+{% if not required %}
+<details style="margin-top:10px"><summary>Turn off two-factor sign-in</summary>
+<form method="post" action="{{url_for('account_security.disable_2fa')}}"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+<label>Current code <input name="code" inputmode="numeric" required autocomplete="off"></label>
+<button class="btn">Turn off</button></form></details>
+{% else %}<p class="muted">Your account requires two-factor sign-in, so it cannot be turned off.</p>{% endif %}
+{% elif pending %}
+<p><b>Step 1.</b> Open Microsoft Authenticator or Google Authenticator and add an account by scanning this code.</p>
+{% if qr_svg %}<div style="background:#fff;display:inline-block;padding:6px;border-radius:8px;max-width:240px">{{qr_svg|safe}}</div>{% endif %}
+{% if secret_text %}<p>Cannot scan? Enter this key by hand: <code style="font-size:16px">{{secret_text}}</code></p>{% else %}<p class="muted">The saved setup key could not be read. Press Start again.</p>{% endif %}
+<p><b>Step 2.</b> Type the 6-digit code the app shows.</p>
+<form method="post" action="{{url_for('account_security.confirm_2fa')}}"><input type="hidden" name="csrf" value="{{csrf}}">
+<input name="code" inputmode="numeric" maxlength="7" required autocomplete="off" placeholder="000000"> <button class="btn">Turn on</button></form>
+<form method="post" action="{{url_for('account_security.start_2fa')}}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Start again with a new key</button></form>
+{% else %}
+<p><b>Off.</b> A stolen password would be enough to sign in. Turn this on to also require a code from your phone.</p>
+<form method="post" action="{{url_for('account_security.start_2fa')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Set up two-factor sign-in</button></form>
+{% endif %}
+</section>
+
+{% if can_manage %}
+<section class="panel" style="max-width:760px;margin-top:14px">
+<h3>Account policy</h3>
+<form method="post" action="{{url_for('account_security.require_2fa')}}"><input type="hidden" name="csrf" value="{{csrf}}">
+<label><input type="checkbox" name="require" value="on" {% if required %}checked{% endif %}> Require two-factor sign-in for everyone on this account</label>
+<button class="btn" style="margin-top:8px">Save policy</button></form>
+<p class="muted">When on, users without two-factor are sent to this page until they set it up. You must have it turned on yourself first.</p>
+<table style="width:100%;margin-top:10px"><tr><th align="left">User</th><th align="left">Role</th><th align="left">Two-factor</th><th></th></tr>
+{% for u in users %}<tr><td>{{u.name}}<br><small>{{u.email}}</small></td><td>{{u.role}}</td><td>{{'On' if u.enrolled else 'Off'}}</td>
+<td>{% if u.enrolled and not u.me %}<form method="post" action="{{url_for('account_security.reset_user_2fa',user_id=u.id)}}" onsubmit="return confirm('Reset two-factor for {{u.name}}? They will set it up again.')"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Reset (lost phone)</button></form>{% endif %}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+
+<section class="panel" id="pushCard" data-csrf="{{csrf}}" data-ready="{{ 'yes' if push_ready else 'no' }}" style="max-width:760px;margin-top:14px">
+<h3>Push notifications</h3>
+{% if not push_ready %}
+<p class="muted">Push is not switched on for this system yet (the server needs its push keys). Alerts are still sent by e-mail.</p>
+{% else %}
+<p>Get alarm, SOS and livestock alerts as a pop-up on this device. Devices registered for you: <b id="pushCount">{{push_devices}}</b>.</p>
+<p id="pushMsg" class="muted"></p>
+<button class="btn" id="pushOn" type="button">Turn on for this device</button>
+<button class="btn" id="pushTest" type="button">Send a test</button>
+<button class="btn" id="pushOff" type="button">Turn off for this device</button>
+<p class="muted">On iPhone: first tap Share, then Add to Home Screen, and open AssetTrack 360 from that icon. Alarm pushes also need the Push notifications switch on under Fleet Feature Settings (Business plan and above). E-mail stays on as the backup for critical alarms.</p>
+{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{% if push_ready %}<script src="{{url_for('static',filename='push.js',v='1')}}"></script>{% endif %}{% endblock %}

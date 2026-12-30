@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Fleet Tracking | AssetTrack 360{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{url_for('static',filename='vendor/leaflet/leaflet.css')}}">
+<link rel="stylesheet" href="{{ url_for('static',filename='fleet_live.css',v=1) }}">
+{% endblock %}
+{% block body %}
+{% set fleet_args = dict(asset_id=asset.id,device_id=selected_tracker_device_id) %}
+{% set history = url_for('main.tracking_history', **fleet_args) %}
+<div class="fl" id="fleetLive">
+  <header class="fl-heading">
+    <div><h1>Fleet Tracking</h1><p>Position and safety status for the selected tracker</p></div>
+    <nav class="fl-tabs" aria-label="Tracking views">
+      <a class="fl-button fl-current" aria-current="page" href="{{ url_for('main.safety_twin', **fleet_args) }}">Live Map</a>
+      <a class="fl-button" href="{{ url_for('main.asset_trips', **fleet_args) }}">Trips</a>
+      <a class="fl-button" href="{{ history }}">Tracking History</a>
+    </nav>
+  </header>
+  <div class="fl-toolbar">
+    <form method="get" action="{{ url_for('main.fleet_tracking') }}">
+      <label for="flTracker">Tracker / Vehicle</label>
+      <select id="flTracker" name="device_id" {% if not gps_trackers %}disabled{% endif %}>
+        {% for tracker in gps_trackers %}<option value="{{ tracker.device.id }}" {% if tracker.device.id == selected_tracker_device_id %}selected{% endif %}>{{ tracker.asset.name }} · {{ tracker.device.device_uid }}</option>{% else %}<option>No tracker available</option>{% endfor %}
+      </select>
+      <button type="submit" class="fl-button" {% if not gps_trackers %}disabled{% endif %}>Open tracker</button>
+    </form>
+    <div class="fl-freshness" id="flFresh" aria-live="polite">
+      <span class="fl-badge {{ 'fl-live' if live_view.is_live else 'fl-muted' }}">{{ live_view.state }}</span>
+      {% if latest %}<span>GPS fix {{ live_view.age }}</span>{% endif %}
+      <span class="fl-secondary">Device: {{ connectivity|replace('_',' ')|title }}</span>
+    </div>
+    <a class="fl-button" id="flRefresh" href="{{ url_for('main.safety_twin', **fleet_args) }}">Refresh</a>
+  </div>
+  <div class="fl-work">
+    <section class="fl-panel fl-map-panel" aria-labelledby="flMapHeading">
+      <div class="fl-panel-head"><h2 id="flMapHeading">Tracker map</h2><button type="button" class="fl-button" id="flCenter" hidden>Center on tracker</button></div>
+      <div class="fl-map-wrap"><div id="twinMap" aria-label="Tracker position map" hidden></div><div class="fl-map-empty" id="flMapNote" role="status">{{ 'Loading map…' if latest else 'Waiting for GPS. No valid position to show.' }}</div></div>
+      <p class="fl-map-caption" id="flCaption">{{ 'Asset-level position: multiple trackers share this asset.' if live_view.shared else ('Last known position. No live movement is shown.' if latest and not live_view.is_live else ('GPS accuracy circle shown when reported.' if latest else 'The marker appears after a valid GPS fix is received.')) }}</p>
+    </section>
+    <aside class="fl-panel fl-inspector" id="flInspector" aria-label="Tracker details">
+      <div class="fl-panel-head"><div><h2>{{ asset.name }}</h2><p>{{ 'Mobile Phone Tracker' if is_phone else (device.device_uid if device else 'No tracker selected') }}</p></div></div>
+      {% if latest and live_view.shared %}<p class="fl-inline-note">Position and readings below belong to the asset and cannot be attributed to this tracker.</p>{% endif %}
+      <dl class="fl-metrics">
+        <div><dt>{{ 'Position' if live_view.is_live else 'Last known position' }}</dt><dd>{% if latest %}{{ '%.6f'|format(latest.latitude) }}, {{ '%.6f'|format(latest.longitude) }}{% else %}Waiting for GPS{% endif %}</dd></div>
+        <div><dt>Last GPS fix</dt><dd>{{ live_view.fix_time or 'Not received' }}</dd></div>
+        <div><dt>{{ 'Current speed' if live_view.is_live else 'Last recorded speed' }}</dt><dd>{{ ('%g km/h'|format(latest.speed_kmh)) if latest and latest.speed_kmh is not none else 'Not available' }}</dd></div>
+        <div><dt>Recent session max</dt><dd>{{ ('%g km/h'|format(twin.maximum_speed)) if live_view.is_live and twin.movement_count else 'Not available' }}</dd></div>
+        <div><dt>Configured speed limit</dt><dd>{{ '%g km/h'|format(live_view.speed_limit) }}</dd></div>
+        <div><dt>GPS accuracy</dt><dd>{{ ('± %g m'|format(latest.accuracy_m)) if latest and latest.accuracy_m else 'Not reported' }}</dd></div>
+        {% if is_phone or battery %}<div><dt>{{ 'Phone battery' if is_phone else 'Tracker battery' }}</dt><dd>{% if battery and battery.value is not none %}{{ '%g%%'|format(battery.value) }}{% if live_view.battery_stale %}<small>Last recorded{% if live_view.battery_time %} · {{ live_view.battery_time }}{% endif %}</small>{% endif %}{% else %}Not reported{% endif %}</dd></div>{% endif %}
+        <div><dt>Geofence</dt><dd>{{ live_view.geofence }}</dd></div>
+        {% if is_phone %}<div><dt>Driving score</dt><dd><a href="{{ history }}">View in Tracking History</a></dd></div>{% endif %}
+      </dl>
+    </aside>
+  </div>
+  <details class="fl-panel fl-details" open>
+    <summary>Safety &amp; Events</summary>
+    <div id="flSafety"><div class="fl-cards">
+      {% for card in safety_cards %}<article><h3>{{ card.title }}</h3><span class="fl-badge {{ 'fl-live' if card.ready else 'fl-muted' }}">{{ card.status|lower|capitalize }}</span><p>{{ card.detail }}</p>{% if card.setup_url %}<a href="{{ card.setup_url }}">{{ 'View settings' if card.ready else 'Configure' }}</a>{% endif %}</article>{% endfor %}
+    </div></div>
+    <div class="fl-links"><a href="{{ history }}#rules">Geofences &amp; rules</a><a href="{{ url_for('main.evidence_centre', **fleet_args) }}">Evidence Centre</a>{% if native_android %}<a href="{{ url_for('motion_safety.setup',asset_id=asset.id) }}">Motion setup</a>{% endif %}</div>
+  </details>
+  <details class="fl-panel fl-details"><summary>GPS and connectivity evidence</summary><div class="fl-evidence" id="flEvidence">{% for item in evidence %}<div><b>{{ item.label }}</b><span>{{ item.detail }}</span></div>{% endfor %}</div></details>
+  <p id="flError" class="fl-inline-note" hidden role="status"></p>
+  <script type="application/json" id="flMapData">{{ live_view.map|tojson }}</script>
+</div>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{url_for('static',filename='vendor/leaflet/leaflet.js')}}"></script>
+<script defer src="{{ url_for('static',filename='fleet_live.js',v=1) }}"></script>
+{% endblock %}
