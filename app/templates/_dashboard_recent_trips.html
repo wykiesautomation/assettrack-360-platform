@@ -1,0 +1,7 @@
+<section class="fh-panel fh-recent" aria-labelledby="fhTripsHeading">
+  <div class="fh-panel-head"><div><h2 id="fhTripsHeading">Recent Trips</h2><p>{{asset.name}} · Last 7 days</p></div><a href="{{url_for('main.asset_trips', asset_id=asset.id, device_id=selected_tracker_device_id, **{'from':trips_from})}}">View trips</a></div>
+  {% if live_view.shared %}<p class="fh-subtle">Trip records belong to the asset, not a specific tracker.</p>{% endif %}
+  {% if trip_preview_limited %}<p class="fh-subtle">Preview limited to the latest 5,000 observations.</p>{% endif %}
+  {% if recent_trips %}<ul class="fh-trip-list">{% for trip in recent_trips %}<li><div><small>{{trip.started}} SAST</small><strong><span>From:</span> {{trip.from_label}}</strong><strong><span>To:</span> {{trip.to_label}}</strong></div><div class="fh-trip-metrics"><b>{{'%.2f'|format(trip.distance)}} km</b><small>{{trip.minutes}} min</small></div></li>{% endfor %}</ul>
+  {% else %}<p class="fh-trips-empty">No validated journeys to display in this preview.</p>{% endif %}
+</section>
