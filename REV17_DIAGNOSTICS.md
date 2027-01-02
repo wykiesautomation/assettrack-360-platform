@@ -1,0 +1,1 @@
+REV17: On PostgreSQL integrity failure, the admin-only cleanup response identifies the constraint and table that blocked deletion, without exposing record contents. Transaction is rolled back. This is a diagnostic fix, not a bypass of foreign keys. Do not repeatedly delete until the constraint is identified.

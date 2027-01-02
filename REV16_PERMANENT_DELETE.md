@@ -1,0 +1,1 @@
+REV16: Added administrator-only Delete Asset & History on Asset & Device Setup. Two explicit browser confirmations; tenant and session token checked; active devices blocked; reuses existing admin cleanup transaction. Deletes retained history permanently. Backup before staging test. No database migration.
