@@ -1,0 +1,1 @@
+REV15: Select asset > Delete Asset > confirm. Removed redundant name/DELETE text fields; server still requires valid session token, selected tenant-owned asset, explicit confirmation and zero linked/history records. No database migration. Test on staging.
