@@ -1,1 +1,0 @@
-REV18: Targeted fix for device_channel_assignment_signal_id_fkey. Delete assignments referencing selected asset signal IDs before signal definitions; block if referenced by another active device. SignalTrendPolicy references cleaned in same transaction. All changes rollback on error. Backup and stage-test first.

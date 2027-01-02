@@ -1,1 +1,0 @@
-REV13: Fixed overlapping Delete Asset form, added exact-name client validation and specific server-side blocking reasons. Only empty unlinked assets are deletable. Existing asset history is never cascaded or removed. Deploy to staging first. No database migration.
