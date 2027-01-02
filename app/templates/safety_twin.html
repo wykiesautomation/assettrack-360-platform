@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Fleet Tracking | AssetTrack 360{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{url_for('static',filename='vendor/leaflet/leaflet.css')}}">
+<link rel="stylesheet" href="{{ url_for('static',filename='modern_fleet_live.css',v=2) }}">
+{% endblock %}
+{% block body %}{% include '_fleet_workspace.html' %}{% endblock %}
+{% block scripts %}
+<script defer src="{{url_for('static',filename='vendor/leaflet/leaflet.js')}}"></script>
+<script defer src="{{ url_for('static',filename='fleet_live.js',v=12) }}"></script>
+{% endblock %}
