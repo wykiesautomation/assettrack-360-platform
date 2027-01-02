@@ -1,1 +1,0 @@
-REV14: Delete Asset now reports success or the exact blocker inline without silently reloading the page. Deletion remains restricted to empty assets; history is preserved. Stage and test before live deployment.
